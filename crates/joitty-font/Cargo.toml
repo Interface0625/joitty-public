@@ -1,0 +1,14 @@
+[package]
+name = "joitty-font"
+description = "Font discovery, shaping, and rasterization for Joitty terminal emulator"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+tracing = { workspace = true }
+anyhow = { workspace = true }
+thiserror = { workspace = true }
+fontconfig = "0.10"
+serde = { workspace = true }

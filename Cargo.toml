@@ -1,0 +1,68 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/joitty",
+    "crates/joitty-terminal",
+    "crates/joitty-renderer",
+    "crates/joitty-font",
+    "crates/joitty-config",
+    "crates/joitty-pty",
+    "crates/joitty-vt",
+]
+
+[workspace.package]
+version = "0.2.0"
+edition = "2021"
+license = "MIT"
+rust-version = "1.80"
+repository = "https://github.com/Interface0625/joitty"
+
+[workspace.dependencies]
+# Internal crates
+joitty-terminal = { path = "crates/joitty-terminal" }
+joitty-renderer = { path = "crates/joitty-renderer" }
+joitty-font = { path = "crates/joitty-font" }
+joitty-config = { path = "crates/joitty-config" }
+joitty-pty = { path = "crates/joitty-pty" }
+joitty-vt = { path = "crates/joitty-vt" }
+
+# Logging
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+
+# Serialization
+serde = { version = "1", features = ["derive"] }
+
+# Error handling
+anyhow = "1"
+thiserror = "2"
+
+# Unicode
+unicode-width = "0.2"
+unicode-segmentation = "1"
+
+# Regex
+regex = "1"
+
+# Bitflags
+bitflags = "2"
+
+# Image / encoding
+base64 = "0.22"
+png = "0.17"
+
+# GPU rendering
+wgpu = "24"
+pollster = "0.4"
+bytemuck = { version = "1", features = ["derive"] }
+
+# Font rasterization & shaping
+swash = "0.2"
+etagere = "0.2"
+rustybuzz = "0.20"
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
+strip = true

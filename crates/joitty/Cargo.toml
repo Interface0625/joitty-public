@@ -1,0 +1,29 @@
+[package]
+name = "joitty"
+description = "A GPU-accelerated, feature-rich terminal emulator for Linux"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[[bin]]
+name = "joitty"
+path = "src/main.rs"
+
+[dependencies]
+joitty-terminal = { workspace = true }
+joitty-renderer = { workspace = true }
+joitty-font = { workspace = true }
+joitty-config = { workspace = true }
+joitty-pty = { workspace = true }
+joitty-vt = { workspace = true }
+tracing = { workspace = true }
+tracing-subscriber = { workspace = true }
+anyhow = { workspace = true }
+base64 = { workspace = true }
+gtk4 = "0.9"
+pangocairo = "0.20"
+pango = "0.20"
+glib = "0.20"
+regex = { workspace = true }
+notify = { version = "7", default-features = false, features = ["macos_fsevent"] }

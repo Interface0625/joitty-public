@@ -1,0 +1,11 @@
+[Desktop Entry]
+Name=Joitty
+Comment=A GPU-accelerated terminal emulator for Linux
+Exec=joitty
+Icon=joitty
+Terminal=false
+Type=Application
+Categories=System;TerminalEmulator;
+Keywords=terminal;console;shell;command;
+StartupNotify=true
+StartupWMClass=dev.joitty.Joitty

@@ -1,0 +1,195 @@
+//! Kitty graphics Unicode image placeholder support.
+//!
+//! The Kitty protocol uses U+10EEEE as a placeholder character with combining
+//! diacritics to encode image row/column positions. The image ID is encoded
+//! in the cell's foreground color, and the placement ID in the underline color.
+
+/// The Unicode codepoint used as the Kitty image placeholder base character.
+pub const PLACEHOLDER_CHAR: char = '\u{10EEEE}';
+
+/// Diacritics table: maps index (0-255) to Unicode combining codepoints.
+/// Used to encode row/column positions in Kitty image placeholders.
+static DIACRITICS: [u32; 256] = [
+    0x0305, 0x030D, 0x030E, 0x0310, 0x0312, 0x033D, 0x033E, 0x033F, 0x0346, 0x034A, 0x034B, 0x034C,
+    0x0350, 0x0351, 0x0352, 0x0357, 0x035B, 0x0363, 0x0364, 0x0365, 0x0366, 0x0367, 0x0368, 0x0369,
+    0x036A, 0x036B, 0x036C, 0x036D, 0x036E, 0x036F, 0x0483, 0x0484, 0x0485, 0x0486, 0x0487, 0x0592,
+    0x0593, 0x0594, 0x0595, 0x0597, 0x0598, 0x0599, 0x059C, 0x059D, 0x059E, 0x059F, 0x05A0, 0x05A1,
+    0x05A8, 0x05A9, 0x05AB, 0x05AC, 0x05AF, 0x05C4, 0x0610, 0x0611, 0x0612, 0x0613, 0x0614, 0x0615,
+    0x0616, 0x0617, 0x0657, 0x0658, 0x0659, 0x065A, 0x065B, 0x065D, 0x065E, 0x06D6, 0x06D7, 0x06D8,
+    0x06D9, 0x06DA, 0x06DB, 0x06DC, 0x06DF, 0x06E0, 0x06E1, 0x06E2, 0x06E4, 0x06E7, 0x06E8, 0x06EB,
+    0x06EC, 0x0730, 0x0732, 0x0733, 0x0735, 0x0736, 0x073A, 0x073D, 0x073F, 0x0740, 0x0741, 0x0743,
+    0x0745, 0x0747, 0x0749, 0x074A, 0x07EB, 0x07EC, 0x07ED, 0x07EE, 0x07EF, 0x07F0, 0x07F1, 0x07F3,
+    0x0816, 0x0817, 0x0818, 0x0819, 0x081B, 0x081C, 0x081D, 0x081E, 0x081F, 0x0820, 0x0821, 0x0822,
+    0x0823, 0x0825, 0x0826, 0x0827, 0x0829, 0x082A, 0x082B, 0x082C, 0x082D, 0x0951, 0x0953, 0x0954,
+    0x0F82, 0x0F83, 0x0F86, 0x0F87, 0x135D, 0x135E, 0x135F, 0x17DD, 0x193A, 0x1A17, 0x1A75, 0x1A76,
+    0x1A77, 0x1A78, 0x1A79, 0x1A7A, 0x1A7B, 0x1A7C, 0x1B6B, 0x1B6D, 0x1B6E, 0x1B6F, 0x1B70, 0x1B71,
+    0x1B72, 0x1B73, 0x1CD0, 0x1CD1, 0x1CD2, 0x1CDA, 0x1CDB, 0x1CE0, 0x1DC0, 0x1DC1, 0x1DC3, 0x1DC4,
+    0x1DC5, 0x1DC6, 0x1DC7, 0x1DC8, 0x1DC9, 0x1DCB, 0x1DCC, 0x1DD1, 0x1DD2, 0x1DD3, 0x1DD4, 0x1DD5,
+    0x1DD6, 0x1DD7, 0x1DD8, 0x1DD9, 0x1DDA, 0x1DDB, 0x1DDC, 0x1DDD, 0x1DDE, 0x1DDF, 0x1DE0, 0x1DE1,
+    0x1DE2, 0x1DE3, 0x1DE4, 0x1DE5, 0x1DE6, 0x1DFE, 0x20D0, 0x20D1, 0x20D4, 0x20D5, 0x20D6, 0x20D7,
+    0x20DB, 0x20DC, 0x20E1, 0x20E7, 0x20E9, 0x20F0, 0x2CEF, 0x2CF0, 0x2CF1, 0x2DE0, 0x2DE1, 0x2DE2,
+    0x2DE3, 0x2DE4, 0x2DE5, 0x2DE6, 0x2DE7, 0x2DE8, 0x2DE9, 0x2DEA, 0x2DEB, 0x2DEC, 0x2DED, 0x2DEE,
+    0x2DEF, 0x2DF0, 0x2DF1, 0x2DF2, 0x2DF3, 0x2DF4, 0x2DF5, 0x2DF6, 0x2DF7, 0x2DF8, 0x2DF9, 0x2DFA,
+    0x2DFB, 0x2DFC, 0x2DFD, 0x2DFE, 0x2DFF, 0xA66F, 0xA67C, 0xA67D, 0xA6F0, 0xA6F1, 0xA8E0, 0xA8E1,
+    0xA8E2, 0xA8E3, 0xA8E4, 0xA8E5,
+];
+
+/// Reverse lookup: map a diacritic codepoint to its index (0-255).
+/// Returns `None` if the codepoint is not in the table.
+pub fn diacritic_to_index(codepoint: u32) -> Option<u8> {
+    DIACRITICS
+        .iter()
+        .position(|&cp| cp == codepoint)
+        .map(|i| i as u8)
+}
+
+/// Decoded information from a Unicode image placeholder cell.
+#[derive(Debug, Clone, Copy)]
+pub struct PlaceholderInfo {
+    /// Image ID extracted from the foreground color.
+    pub image_id: u32,
+    /// Row position within the image (from first diacritic).
+    pub row: u8,
+    /// Column position within the image (from second diacritic).
+    pub col: u8,
+    /// Placement ID extracted from the underline color (0 = any).
+    pub placement_id: u32,
+}
+
+/// Try to decode a placeholder from a cell character and its combining marks.
+/// Returns `Some(PlaceholderInfo)` if the cell contains a valid placeholder.
+pub fn decode_placeholder(
+    ch: char,
+    combining: &[char],
+    fg: &crate::color::Color,
+    underline_color: &crate::color::Color,
+) -> Option<PlaceholderInfo> {
+    if ch != PLACEHOLDER_CHAR {
+        return None;
+    }
+
+    // Need at least row and column diacritics.
+    if combining.len() < 2 {
+        return None;
+    }
+
+    let row = diacritic_to_index(combining[0] as u32)?;
+    let col = diacritic_to_index(combining[1] as u32)?;
+
+    // Image ID from foreground color.
+    let image_id = color_to_id(fg);
+
+    // Extended image ID from optional third diacritic.
+    let image_id = if combining.len() >= 3 {
+        if let Some(ext) = diacritic_to_index(combining[2] as u32) {
+            image_id | ((ext as u32) << 24)
+        } else {
+            image_id
+        }
+    } else {
+        image_id
+    };
+
+    // Placement ID from underline color.
+    let placement_id = color_to_id(underline_color);
+
+    Some(PlaceholderInfo {
+        image_id,
+        row,
+        col,
+        placement_id,
+    })
+}
+
+/// Extract a numeric ID from a terminal color value (RGB -> 24-bit, Indexed -> 8-bit).
+fn color_to_id(color: &crate::color::Color) -> u32 {
+    match color {
+        crate::color::Color::Rgb(r, g, b) => ((*r as u32) << 16) | ((*g as u32) << 8) | *b as u32,
+        crate::color::Color::Indexed(n) => *n as u32,
+        crate::color::Color::Named(n) => *n as u32,
+        _ => 0,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_diacritic_roundtrip() {
+        for i in 0..=255u8 {
+            let cp = DIACRITICS[i as usize];
+            assert_eq!(diacritic_to_index(cp), Some(i));
+        }
+    }
+
+    #[test]
+    fn test_unknown_diacritic() {
+        assert_eq!(diacritic_to_index(0x0300), None); // Not in our table.
+    }
+
+    #[test]
+    fn test_placeholder_char() {
+        assert_eq!(PLACEHOLDER_CHAR, '\u{10EEEE}');
+    }
+
+    #[test]
+    fn test_decode_placeholder() {
+        use crate::color::Color;
+
+        // Row 0, Col 0, Image ID 42 (via RGB 0,0,42).
+        let info = decode_placeholder(
+            PLACEHOLDER_CHAR,
+            &['\u{0305}', '\u{0305}'], // row=0, col=0
+            &Color::Rgb(0, 0, 42),
+            &Color::Default,
+        );
+        assert!(info.is_some());
+        let info = info.unwrap();
+        assert_eq!(info.image_id, 42);
+        assert_eq!(info.row, 0);
+        assert_eq!(info.col, 0);
+        assert_eq!(info.placement_id, 0);
+    }
+
+    #[test]
+    fn test_decode_with_placement_id() {
+        use crate::color::Color;
+
+        let info = decode_placeholder(
+            PLACEHOLDER_CHAR,
+            &['\u{030D}', '\u{030E}'], // row=1, col=2
+            &Color::Rgb(0, 1, 0),      // image_id = 256
+            &Color::Rgb(0, 0, 5),      // placement_id = 5
+        );
+        assert!(info.is_some());
+        let info = info.unwrap();
+        assert_eq!(info.image_id, 256);
+        assert_eq!(info.row, 1);
+        assert_eq!(info.col, 2);
+        assert_eq!(info.placement_id, 5);
+    }
+
+    #[test]
+    fn test_decode_extended_id() {
+        use crate::color::Color;
+
+        let info = decode_placeholder(
+            PLACEHOLDER_CHAR,
+            &['\u{0305}', '\u{0305}', '\u{030D}'], // row=0, col=0, ext=1
+            &Color::Rgb(0, 2, 132),                // lower 24 bits = 0x000284
+            &Color::Default,
+        );
+        assert!(info.is_some());
+        let info = info.unwrap();
+        // 0x000284 + (1 << 24) = 16777860
+        assert_eq!(info.image_id, 0x01000284);
+    }
+
+    #[test]
+    fn test_not_placeholder() {
+        use crate::color::Color;
+        let info = decode_placeholder('A', &[], &Color::Default, &Color::Default);
+        assert!(info.is_none());
+    }
+}

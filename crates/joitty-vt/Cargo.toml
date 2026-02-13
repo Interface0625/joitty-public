@@ -1,0 +1,11 @@
+[package]
+name = "joitty-vt"
+description = "VT escape sequence parser for Joitty terminal emulator"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+tracing = { workspace = true }
+vte = "0.15"

@@ -1,0 +1,24 @@
+[package]
+name = "joitty-renderer"
+description = "Rendering engine for Joitty terminal emulator"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+joitty-terminal = { workspace = true }
+joitty-font = { workspace = true }
+tracing = { workspace = true }
+anyhow = { workspace = true }
+thiserror = { workspace = true }
+
+# GPU rendering
+wgpu = { workspace = true }
+pollster = { workspace = true }
+bytemuck = { workspace = true }
+
+# Font rasterization, shaping & atlas packing
+swash = { workspace = true }
+etagere = { workspace = true }
+rustybuzz = { workspace = true }
